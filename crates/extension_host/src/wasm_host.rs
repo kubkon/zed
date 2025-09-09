@@ -663,6 +663,11 @@ impl WasmHost {
             .create_dir(&extension_work_dir)
             .await
             .context("failed to create extension work dir")?;
+        let extension_work_dir_sanitized = if cfg!(target_os = "windows") {
+            extension_work_dir.to_string_lossy().replace("\\", "/")
+        } else {
+            extension_work_dir.to_string_lossy().into()
+        };
 
         let file_perms = wasi::FilePerms::all();
         let dir_perms = wasi::DirPerms::all();
@@ -672,11 +677,11 @@ impl WasmHost {
             .preopened_dir(&extension_work_dir, ".", dir_perms, file_perms)?
             .preopened_dir(
                 &extension_work_dir,
-                extension_work_dir.to_string_lossy(),
+                &extension_work_dir_sanitized,
                 dir_perms,
                 file_perms,
             )?
-            .env("PWD", extension_work_dir.to_string_lossy())
+            .env("PWD", extension_work_dir_sanitized)
             .env("RUST_BACKTRACE", "full")
             .build())
     }
